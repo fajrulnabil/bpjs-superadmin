@@ -1,8 +1,7 @@
 <?php
 require_once __DIR__ . '/koneksi.php';
 
-// Sesuaikan query di bawah ini dengan nama tabel & kolom asli di TiDB Cloud Anda.
-// Alias kolom disamakan dengan tampilan tabel saat ini agar langsung jalan.
+// Query ringkasan (pertahankan/sesuaikan nama tabel jika perlu)
 $sqlRingkasan = "
     SELECT
         (SELECT COUNT(*) FROM peserta_bpjs) AS total_peserta,
@@ -10,20 +9,8 @@ $sqlRingkasan = "
         (SELECT COUNT(*) FROM kunjungan_berobat) AS total_kunjungan
 ";
 
-$sqlKunjungan = "
-    SELECT
-        id AS `ID`,
-        tanggal AS `Tanggal`,
-        no_bpjs AS `No. BPJS`,
-        nama_peserta AS `Nama Peserta`,
-        faskes AS `Faskes`,
-        dokter AS `Dokter`,
-        jenis AS `Jenis`,
-        biaya AS `Biaya`,
-        status AS `Status`
-    FROM kunjungan_berobat
-    ORDER BY id DESC
-";
+// Ambil semua kolom tanpa bergantung pada nama kolom 'id'
+$sqlKunjungan = "SELECT * FROM kunjungan_berobat";
 
 $totalPeserta = 12;
 $totalFaskes = 10;
@@ -66,6 +53,11 @@ try {
     $dbError = $e->getMessage();
 }
 
+// Balik urutan agar data paling akhir/terbaru tampil di atas tanpa butuh nama kolom ID
+if (count($rowsKunjungan) > 1) {
+    $rowsKunjungan = array_reverse($rowsKunjungan);
+}
+
 function e($val): string {
     return htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF-8');
 }
@@ -74,6 +66,16 @@ function getCol(array $row, array $candidates, string $default = '-'): string {
     foreach ($candidates as $key) {
         if (array_key_exists($key, $row) && $row[$key] !== null && $row[$key] !== '') {
             return (string)$row[$key];
+        }
+    }
+    // Fallback: cari kunci yang mengandung kata kunci tertentu
+    foreach ($row as $k => $v) {
+        $kl = strtolower((string)$k);
+        foreach ($candidates as $cand) {
+            $cl = strtolower(str_replace(['.', ' '], ['', '_'], $cand));
+            if ($cl !== '' && str_contains(str_replace(['.', ' '], ['', '_'], $kl), $cl) && $v !== null && $v !== '') {
+                return (string)$v;
+            }
         }
     }
     return $default;
@@ -123,7 +125,6 @@ function badgeBiaya(string $biaya): string {
   </script>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased">
-  <!-- Top Navbar -->
   <header class="sticky top-0 z-20 border-b border-emerald-900/10 bg-gradient-to-r from-[#064e3b] via-[#047857] to-[#0369a1] text-white shadow-sm">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
       <div class="flex items-center gap-3.5">
@@ -156,7 +157,6 @@ function badgeBiaya(string $biaya): string {
   </header>
 
   <main class="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8 space-y-6">
-    <!-- Stat Cards -->
     <section class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:shadow-md">
         <div class="flex items-center justify-between">
@@ -192,7 +192,6 @@ function badgeBiaya(string $biaya): string {
       </div>
     <?php endif; ?>
 
-    <!-- Data Table Card -->
     <section class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
       <div class="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -237,15 +236,16 @@ function badgeBiaya(string $biaya): string {
             <?php if (count($rowsKunjungan) > 0): ?>
               <?php foreach ($rowsKunjungan as $row): ?>
                 <?php
-                  $idVal = getCol($row, ['ID', 'id']);
-                  $tglVal = getCol($row, ['Tanggal', 'tanggal']);
-                  $bpjsVal = getCol($row, ['No. BPJS', 'no_bpjs', 'No_BPJS']);
-                  $namaVal = getCol($row, ['Nama Peserta', 'nama_peserta', 'Nama_Peserta']);
-                  $faskesVal = getCol($row, ['Faskes', 'faskes']);
-                  $dokterVal = getCol($row, ['Dokter', 'dokter']);
-                  $jenisVal = getCol($row, ['Jenis', 'jenis']);
-                  $biayaVal = getCol($row, ['Biaya', 'biaya']);
-                  $statusVal = getCol($row, ['Status', 'status']);
+                  $firstVal = count($row) > 0 ? (string)reset($row) : '-';
+                  $idVal = getCol($row, ['ID', 'id', 'id_kunjungan', 'no_kunjungan'], $firstVal);
+                  $tglVal = getCol($row, ['Tanggal', 'tanggal', 'tgl_kunjungan', 'tanggal_kunjungan']);
+                  $bpjsVal = getCol($row, ['No. BPJS', 'no_bpjs', 'No_BPJS', 'nomor_bpjs']);
+                  $namaVal = getCol($row, ['Nama Peserta', 'nama_peserta', 'Nama_Peserta', 'nama']);
+                  $faskesVal = getCol($row, ['Faskes', 'faskes', 'nama_faskes']);
+                  $dokterVal = getCol($row, ['Dokter', 'dokter', 'nama_dokter']);
+                  $jenisVal = getCol($row, ['Jenis', 'jenis', 'jenis_kunjungan']);
+                  $biayaVal = getCol($row, ['Biaya', 'biaya', 'status_biaya']);
+                  $statusVal = getCol($row, ['Status', 'status', 'status_kunjungan']);
                   $searchBlob = strtolower($idVal . ' ' . $tglVal . ' ' . $bpjsVal . ' ' . $namaVal . ' ' . $faskesVal . ' ' . $dokterVal . ' ' . $jenisVal . ' ' . $biayaVal . ' ' . $statusVal);
                 ?>
                 <tr
