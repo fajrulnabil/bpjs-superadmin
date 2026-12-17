@@ -1,7 +1,6 @@
 <?php
 require_once __DIR__ . '/koneksi.php';
 
-// Query ringkasan (pertahankan/sesuaikan nama tabel jika perlu)
 $sqlRingkasan = "
     SELECT
         (SELECT COUNT(*) FROM peserta_bpjs) AS total_peserta,
@@ -9,12 +8,27 @@ $sqlRingkasan = "
         (SELECT COUNT(*) FROM kunjungan_berobat) AS total_kunjungan
 ";
 
-// Ambil semua kolom tanpa bergantung pada nama kolom 'id'
-$sqlKunjungan = "SELECT * FROM kunjungan_berobat";
+$sqlKunjungan = "
+    SELECT
+        kb.id_kunjungan AS `ID`,
+        kb.tanggal_kunjungan AS `Tanggal`,
+        p.nomor_bpjs AS `No. BPJS`,
+        p.nama_peserta AS `Nama Peserta`,
+        f.nama_faskes AS `Faskes`,
+        dk.nama_dokter AS `Dokter`,
+        kb.jenis_kunjungan AS `Jenis`,
+        kb.status_biaya AS `Biaya`,
+        kb.status_pelayanan AS `Status`
+    FROM kunjungan_berobat kb
+    INNER JOIN peserta_bpjs p ON kb.id_peserta = p.id_peserta
+    INNER JOIN faskes_tingkat_1 f ON kb.id_faskes = f.id_faskes
+    INNER JOIN dokter dk ON kb.id_dokter = dk.id_dokter
+    ORDER BY kb.id_kunjungan DESC
+";
 
-$totalPeserta = 12;
-$totalFaskes = 10;
-$totalKunjungan = 16;
+$totalPeserta = 0;
+$totalFaskes = 0;
+$totalKunjungan = 0;
 $rowsKunjungan = [];
 $dbError = '';
 
@@ -22,11 +36,13 @@ try {
     if (isset($conn) && $conn instanceof mysqli) {
         if ($resSum = @$conn->query($sqlRingkasan)) {
             if ($sumRow = $resSum->fetch_assoc()) {
-                $totalPeserta = (int)($sumRow['total_peserta'] ?? $totalPeserta);
-                $totalFaskes = (int)($sumRow['total_faskes'] ?? $totalFaskes);
-                $totalKunjungan = (int)($sumRow['total_kunjungan'] ?? $totalKunjungan);
+                $totalPeserta = (int)($sumRow['total_peserta'] ?? 0);
+                $totalFaskes = (int)($sumRow['total_faskes'] ?? 0);
+                $totalKunjungan = (int)($sumRow['total_kunjungan'] ?? 0);
             }
             $resSum->free();
+        } else {
+            $dbError = $conn->error;
         }
 
         if ($resList = @$conn->query($sqlKunjungan)) {
@@ -40,9 +56,9 @@ try {
     } elseif (isset($pdo) && $pdo instanceof PDO) {
         $stmtSum = $pdo->query($sqlRingkasan);
         if ($stmtSum && ($sumRow = $stmtSum->fetch(PDO::FETCH_ASSOC))) {
-            $totalPeserta = (int)($sumRow['total_peserta'] ?? $totalPeserta);
-            $totalFaskes = (int)($sumRow['total_faskes'] ?? $totalFaskes);
-            $totalKunjungan = (int)($sumRow['total_kunjungan'] ?? $totalKunjungan);
+            $totalPeserta = (int)($sumRow['total_peserta'] ?? 0);
+            $totalFaskes = (int)($sumRow['total_faskes'] ?? 0);
+            $totalKunjungan = (int)($sumRow['total_kunjungan'] ?? 0);
         }
         $stmtList = $pdo->query($sqlKunjungan);
         if ($stmtList) {
@@ -53,11 +69,6 @@ try {
     $dbError = $e->getMessage();
 }
 
-// Balik urutan agar data paling akhir/terbaru tampil di atas tanpa butuh nama kolom ID
-if (count($rowsKunjungan) > 1) {
-    $rowsKunjungan = array_reverse($rowsKunjungan);
-}
-
 function e($val): string {
     return htmlspecialchars((string)($val ?? ''), ENT_QUOTES, 'UTF-8');
 }
@@ -66,16 +77,6 @@ function getCol(array $row, array $candidates, string $default = '-'): string {
     foreach ($candidates as $key) {
         if (array_key_exists($key, $row) && $row[$key] !== null && $row[$key] !== '') {
             return (string)$row[$key];
-        }
-    }
-    // Fallback: cari kunci yang mengandung kata kunci tertentu
-    foreach ($row as $k => $v) {
-        $kl = strtolower((string)$k);
-        foreach ($candidates as $cand) {
-            $cl = strtolower(str_replace(['.', ' '], ['', '_'], $cand));
-            if ($cl !== '' && str_contains(str_replace(['.', ' '], ['', '_'], $kl), $cl) && $v !== null && $v !== '') {
-                return (string)$v;
-            }
         }
     }
     return $default;
@@ -236,16 +237,15 @@ function badgeBiaya(string $biaya): string {
             <?php if (count($rowsKunjungan) > 0): ?>
               <?php foreach ($rowsKunjungan as $row): ?>
                 <?php
-                  $firstVal = count($row) > 0 ? (string)reset($row) : '-';
-                  $idVal = getCol($row, ['ID', 'id', 'id_kunjungan', 'no_kunjungan'], $firstVal);
-                  $tglVal = getCol($row, ['Tanggal', 'tanggal', 'tgl_kunjungan', 'tanggal_kunjungan']);
-                  $bpjsVal = getCol($row, ['No. BPJS', 'no_bpjs', 'No_BPJS', 'nomor_bpjs']);
-                  $namaVal = getCol($row, ['Nama Peserta', 'nama_peserta', 'Nama_Peserta', 'nama']);
-                  $faskesVal = getCol($row, ['Faskes', 'faskes', 'nama_faskes']);
-                  $dokterVal = getCol($row, ['Dokter', 'dokter', 'nama_dokter']);
-                  $jenisVal = getCol($row, ['Jenis', 'jenis', 'jenis_kunjungan']);
-                  $biayaVal = getCol($row, ['Biaya', 'biaya', 'status_biaya']);
-                  $statusVal = getCol($row, ['Status', 'status', 'status_kunjungan']);
+                  $idVal = getCol($row, ['ID', 'id_kunjungan']);
+                  $tglVal = getCol($row, ['Tanggal', 'tanggal_kunjungan']);
+                  $bpjsVal = getCol($row, ['No. BPJS', 'nomor_bpjs']);
+                  $namaVal = getCol($row, ['Nama Peserta', 'nama_peserta']);
+                  $faskesVal = getCol($row, ['Faskes', 'nama_faskes']);
+                  $dokterVal = getCol($row, ['Dokter', 'nama_dokter']);
+                  $jenisVal = getCol($row, ['Jenis', 'jenis_kunjungan']);
+                  $biayaVal = getCol($row, ['Biaya', 'status_biaya']);
+                  $statusVal = getCol($row, ['Status', 'status_pelayanan']);
                   $searchBlob = strtolower($idVal . ' ' . $tglVal . ' ' . $bpjsVal . ' ' . $namaVal . ' ' . $faskesVal . ' ' . $dokterVal . ' ' . $jenisVal . ' ' . $biayaVal . ' ' . $statusVal);
                 ?>
                 <tr
