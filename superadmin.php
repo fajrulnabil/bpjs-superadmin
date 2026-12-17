@@ -62,7 +62,7 @@ if (!empty($ringkasan[0])) {
     $totalRujukan   = (int)($ringkasan[0]['total_rujukan'] ?? 0);
 }
 
-// 2. Data kunjungan berobat (sesuai skema 3NF)
+// 2. Data kunjungan berobat (urut ID 1 sampai 16)
 $rowsKunjungan = runQueryAll($conn ?? null, $pdo ?? null, "
     SELECT
         kb.id_kunjungan,
@@ -80,7 +80,7 @@ $rowsKunjungan = runQueryAll($conn ?? null, $pdo ?? null, "
     INNER JOIN peserta_bpjs p ON kb.id_peserta = p.id_peserta
     INNER JOIN faskes_tingkat_1 f ON kb.id_faskes = f.id_faskes
     INNER JOIN dokter dk ON kb.id_dokter = dk.id_dokter
-    ORDER BY kb.id_kunjungan DESC
+    ORDER BY kb.id_kunjungan ASC
 ", $dbErrors);
 
 // 3. Detail diagnosis per kunjungan
