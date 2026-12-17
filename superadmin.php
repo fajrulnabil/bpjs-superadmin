@@ -174,8 +174,8 @@ function badgeBiaya(string $biaya): string {
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="btnShowPreview" type="button" onclick="switchMode('preview')" class="rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20">
-          Halaman Awal
+        <button id="btnBackPreview" type="button" onclick="switchMode('preview')" class="hidden rounded-xl bg-white/10 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/20">
+          ← Kembali ke Halaman Awal
         </button>
         <button id="btnShowWorkspace" type="button" onclick="switchMode('workspace')" class="rounded-xl bg-white px-4 py-2 text-xs font-bold text-emerald-900 shadow-sm transition hover:bg-emerald-50">
           Masuk Fitur BPJS →
@@ -471,13 +471,20 @@ function badgeBiaya(string $biaya): string {
     function switchMode(mode, initialTab = null) {
       const preview = document.getElementById('previewView');
       const workspace = document.getElementById('workspaceView');
+      const btnBack = document.getElementById('btnBackPreview');
+      const btnEnter = document.getElementById('btnShowWorkspace');
+
       if (mode === 'workspace') {
         preview.classList.add('hidden');
         workspace.classList.remove('hidden');
+        btnEnter?.classList.add('hidden');
+        btnBack?.classList.remove('hidden');
         if (initialTab) switchTab(initialTab);
       } else {
         workspace.classList.add('hidden');
         preview.classList.remove('hidden');
+        btnBack?.classList.add('hidden');
+        btnEnter?.classList.remove('hidden');
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
