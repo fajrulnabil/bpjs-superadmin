@@ -286,8 +286,14 @@ function badgeBiaya(string $biaya): string {
   <header class="sticky top-0 z-30 border-b border-emerald-900/10 bg-gradient-to-r from-[#064e3b] via-[#047857] to-[#0369a1] text-white shadow-sm">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
       <div class="flex items-center gap-3">
-        <div class="anim-float flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 font-extrabold text-emerald-100 ring-1 ring-white/25">
-          JKN
+        <div class="anim-float flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-2 ring-emerald-200/70">
+          <img
+            src="logo-bpjs.png"
+            alt="Logo BPJS"
+            class="h-full w-full object-contain"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          >
+          <span class="hidden h-full w-full items-center justify-center text-xs font-extrabold text-emerald-900">JKN</span>
         </div>
         <div>
           <div class="flex items-center gap-2">
